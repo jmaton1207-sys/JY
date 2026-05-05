@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Sales Tally</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap');
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --border: #222;
+    --accent: #e8003d;
+    --accent2: #ff6b00;
+    --text: #f0f0f0;
+    --muted: #555;
+    --green: #00c87a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding: 16px 12px 100px;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 2px;
+    color: var(--accent);
+  }
+
+  .shift-info {
+    text-align: right;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .shift-info span {
+    display: block;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  /* Summary bar */
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+  }
+
+  .stat-box .val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 30px;
+    line-height: 1;
+    color: var(--accent);
+  }
+
+  .stat-box .lbl {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .stat-box.green .val { color: var(--green); }
+  .stat-box.orange .val { color: var(--accent2); }
+
+  /* Section */
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    padding-left: 2px;
+  }
+
+  /* Tally cards */
+  .tally-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .tally-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .tally-card.highlight {
+    border-color: #2a2a2a;
+    background: #181818;
+  }
+
+  .tally-left {
+    flex: 1;
+  }
+
+  .tally-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .tally-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .tally-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .tally-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    border: none;
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #1e1e1e;
+    color: var(--text);
+    transition: transform 0.1s, background 0.1s;
+    user-select: none;
+  }
+
+  .tally-btn:active { transform: scale(0.88); }
+
+  .tally-btn.plus {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .tally-btn.plus:active { background: #bf0032; }
+
+  .tally-count {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    min-width: 36px;
+    text-align: center;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  /* Rate display */
+  .rate-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .rate-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+  }
+
+  .rate-label { color: var(--muted); }
+
+  .rate-value {
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .rate-value.good { color: var(--green); }
+  .rate-value.bad { color: var(--accent); }
+  .rate-value.mid { color: var(--accent2); }
+
+  .progress-track {
+    height: 4px;
+    background: #1e1e1e;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+
+  /* Notes */
+  .notes-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 20px;
+  }
+
+  .notes-box textarea {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    resize: none;
+    line-height: 1.6;
+  }
+
+  .notes-box textarea::placeholder { color: var(--muted); }
+
+  /* Buttons */
+  .action-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .action-btn {
+    padding: 14px;
+    border-radius: 10px;
+    border: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    letter-spacing: 1.5px;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.1s;
+  }
+
+  .action-btn:active { transform: scale(0.96); opacity: 0.85; }
+
+  .btn-reset {
+    background: #1e1e1e;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  .btn-copy {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--green);
+    color: #000;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 10px 20px;
+    border-radius: 30px;
+    transition: transform 0.3s ease;
+    z-index: 99;
+    white-space: nowrap;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">SHIFT TALLY</div>
+  <div class="shift-info">
+    <span id="clock">--:--</span>
+    <span id="date-display">--</span>
+    T-Mobile · Sam's Club
+  </div>
+</header>
+
+<!-- Summary -->
+<div class="summary">
+  <div class="stat-box">
+    <div class="val" id="total-approaches">0</div>
+    <div class="lbl">Approaches</div>
+  </div>
+  <div class="stat-box orange">
+    <div class="val" id="total-pitches">0</div>
+    <div class="lbl">Pitched</div>
+  </div>
+  <div class="stat-box green">
+    <div class="val" id="total-closes">0</div>
+    <div class="lbl">Closes</div>
+  </div>
+</div>
+
+<!-- Approach & Pitch -->
+<div class="section-title">APPROACH</div>
+<div class="tally-grid">
+  <div class="tally-card highlight">
+    <div class="tally-left">
+      <div class="tally-name">Cold Stop</div>
+      <div class="tally-sub">Walked up, said something</div>
+    </div>
+    <div class="tally-controls">
+      <button class="tally-btn" onclick="tally('cold_stop', -1)">−</button>
+      <div class="tally-count" id="count-cold_stop">0</div>
+      <button class="tally-btn plus" onclick="tally('cold_stop', 1)">+</button>
+    </div>
+  </div>
+
+  <div class="tally-card">
+    <div class="tally-left">
+      <div class="tally-name">Full Pitch</div>
+      <div class="tally-sub">Got into the real convo</div>
+    </div>
+    <div class="tally-controls">
+      <button class="tally-btn" onclick="tally('pitch', -1)">−</button>
+      <div class="tally-count" id="count-pitch">0</div>
+      <button class="tally-btn plus" onclick="tally('pitch', 1)">+</button>
+    </div>
+  </div>
+</div>
+
+<!-- Rebuttals -->
+<div class="section-title">REBUTTALS</div>
+<div class="tally-grid">
+  <div class="tally-card">
+    <div class="tally-left">
+      <div class="tally-name">"I'm not interested"</div>
+      <div class="tally-sub">Handled & kept going</div>
+    </div>
+    <div class="tally-controls">
+      <button class="tally-btn" onclick="tally('obj_interest', -1)">−</button>
+      <div class="tally-count" id="count-obj_interest">0</div>
+      <button class="tally-btn plus" onclick="tally('obj_interest', 1)">+</button>
+    </div>
+  </div>
+
+  <div class="tally-card">
+    <div class="tally-left">
+      <div class="tally-name">"I already have a plan"</div>
+      <div class="tally-sub">Plan comparison rebuttal</div>
+    </div>
+    <div class="tally-controls">
+      <button class="tally-btn" onclick="tally('obj_plan', -1)">−</button>
+      <div class="tally-count" id="count-obj_plan">0</div>
+      <button class="tally-btn plus" onclick="tally('obj_plan', 1)">+</button>
+    </div>
+  </div>
+
+  <div class="tally-card">
+    <div class="tally-left">
+      <div class="tally-name">"Too expensive"</div>
+      <div class="tally-sub">Price objection handled</div>
+    </div>
+    <div class="tally-controls">
+      <button class="tally-btn" onclick="tally('obj_price', -1)">−</button>
+      <div class="tally-count" id="count-obj_price">0</div>
+      <button class="tally-btn plus" onclick="tally('obj_price', 1)">+</button>
+    </div>
+  </div>
+
+  <div class="tally-card">
+    <div class="tally-left">
+      <div class="tally-name">"I'll think about it"</div>
+      <div class="tally-sub">Stall / delay objection</div>
+    </div>
+    <div class="tally-controls">
+      <button class="tally-btn" onclick="tally('obj_think', -1)">−</button>
+      <div class="tally-count" id="count-obj_think">0</div>
+      <button class="tally-btn plus" onclick="tally('obj_think', 1)">+</button>
+    </div>
+  </div>
+
+  <div class="tally-card">
+    <div class="tally-left">
+      <div class="tally-name">Other Objection</div>
+      <div class="tally-sub">Anything else pushed back</div>
+    </div>
+    <div class="tally-controls">
+      <button class="tally-btn" onclick="tally('obj_other', -1)">−</button>
+      <div class="tally-count" id="count-obj_other">0</div>
+      <button class="tally-btn plus" onclick="tally('obj_other', 1)">+</button>
+    </div>
+  </div>
+</div>
+
+<!-- Closes -->
+<div class="section-title">OUTCOMES</div>
+<div class="tally-grid">
+  <div class="tally-card highlight">
+    <div class="tally-left">
+      <div class="tally-name">✅ Closed / Sale</div>
+      <div class="tally-sub">Lines added, plan switched, device sold</div>
+    </div>
+    <div class="tally-controls">
+      <button class="tally-btn" onclick="tally('closed', -1)">−</button>
+      <div class="tally-count" id="count-closed">0</div>
+      <button class="tally-btn plus" onclick="tally('closed', 1)">+</button>
+    </div>
+  </div>
+
+  <div class="tally-card">
+    <div class="tally-left">
+      <div class="tally-name">🔁 Follow-up Set</div>
+      <div class="tally-sub">Warm lead, callback planned</div>
+    </div>
+    <div class="tally-controls">
+      <button class="tally-btn" onclick="tally('followup', -1)">−</button>
+      <div class="tally-count" id="count-followup">0</div>
+      <button class="tally-btn plus" onclick="tally('followup', 1)">+</button>
+    </div>
+  </div>
+
+  <div class="tally-card">
+    <div class="tally-left">
+      <div class="tally-name">❌ Hard No</div>
+      <div class="tally-sub">Walked away, couldn't convert</div>
+    </div>
+    <div class="tally-controls">
+      <button class="tally-btn" onclick="tally('lost', -1)">−</button>
+      <div class="tally-count" id="count-lost">0</div>
+      <button class="tally-btn plus" onclick="tally('lost', 1)">+</button>
+    </div>
+  </div>
+</div>
+
+<!-- Rates -->
+<div class="section-title">CONVERSION RATES</div>
+<div class="rate-bar">
+  <div class="rate-row">
+    <span class="rate-label">Approach → Pitch rate</span>
+    <span class="rate-value mid" id="approach-rate">—</span>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="bar-approach" style="width:0%"></div></div>
+
+  <div class="rate-row">
+    <span class="rate-label">Pitch → Close rate</span>
+    <span class="rate-value good" id="close-rate">—</span>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="bar-close" style="width:0%"></div></div>
+
+  <div class="rate-row">
+    <span class="rate-label">Rebuttal → Held rate</span>
+    <span class="rate-value" id="rebuttal-rate">—</span>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="bar-rebuttal" style="width:0%"></div></div>
+</div>
+
+<!-- Notes -->
+<div class="section-title">SHIFT NOTES</div>
+<div class="notes-box">
+  <textarea id="shift-notes" rows="3" placeholder="What's working today? What objection killed the most deals?"></textarea>
+</div>
+
+<!-- Actions -->
+<div class="action-row">
+  <button class="action-btn btn-reset" onclick="resetAll()">RESET SHIFT</button>
+  <button class="action-btn btn-copy" onclick="copyReport()">COPY REPORT</button>
+</div>
+
+<div class="toast" id="toast">Copied to clipboard ✓</div>
+
+<script>
+  const state = {
+    cold_stop: 0, pitch: 0,
+    obj_interest: 0, obj_plan: 0, obj_price: 0, obj_think: 0, obj_other: 0,
+    closed: 0, followup: 0, lost: 0
+  };
+
+  function tally(key, delta) {
+    state[key] = Math.max(0, state[key] + delta);
+    document.getElementById('count-' + key).textContent = state[key];
+    updateSummary();
+    updateRates();
+    save();
+  }
+
+  function updateSummary() {
+    document.getElementById('total-approaches').textContent = state.cold_stop;
+    document.getElementById('total-pitches').textContent = state.pitch;
+    document.getElementById('total-closes').textContent = state.closed;
+  }
+
+  function updateRates() {
+    const ar = state.cold_stop > 0 ? Math.round((state.pitch / state.cold_stop) * 100) : null;
+    const cr = state.pitch > 0 ? Math.round((state.closed / state.pitch) * 100) : null;
+    const totalObj = state.obj_interest + state.obj_plan + state.obj_price + state.obj_think + state.obj_other;
+    // rebuttal "held" = not a hard no after objection was raised (estimate: closed + followup out of pitched)
+    const rr = totalObj > 0 ? Math.round(((state.closed + state.followup) / state.pitch || 0) * 100) : null;
+
+    document.getElementById('approach-rate').textContent = ar !== null ? ar + '%' : '—';
+    document.getElementById('close-rate').textContent = cr !== null ? cr + '%' : '—';
+    document.getElementById('rebuttal-rate').textContent = rr !== null ? rr + '%' : '—';
+
+    document.getElementById('bar-approach').style.width = (ar || 0) + '%';
+    document.getElementById('bar-close').style.width = (cr || 0) + '%';
+    document.getElementById('bar-rebuttal').style.width = (rr || 0) + '%';
+  }
+
+  function resetAll() {
+    if (!confirm('Reset this shift? All counts go to zero.')) return;
+    Object.keys(state).forEach(k => state[k] = 0);
+    document.querySelectorAll('.tally-count').forEach(el => el.textContent = '0');
+    document.getElementById('shift-notes').value = '';
+    updateSummary(); updateRates(); save();
+  }
+
+  function copyReport() {
+    const d = new Date();
+    const totalObj = state.obj_interest + state.obj_plan + state.obj_price + state.obj_think + state.obj_other;
+    const ar = state.cold_stop > 0 ? Math.round((state.pitch / state.cold_stop) * 100) + '%' : 'N/A';
+    const cr = state.pitch > 0 ? Math.round((state.closed / state.pitch) * 100) + '%' : 'N/A';
+    const notes = document.getElementById('shift-notes').value;
+
+    const report = `📊 SHIFT REPORT — ${d.toLocaleDateString()} ${d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}
+━━━━━━━━━━━━━━━━━━━━
+🎯 Cold Stops: ${state.cold_stop}
+💬 Full Pitches: ${state.pitch}  (${ar} approach rate)
+✅ Closes: ${state.closed}  (${cr} close rate)
+🔁 Follow-ups: ${state.followup}
+❌ Hard Nos: ${state.lost}
+━━━━━━━━━━━━━━━━━━━━
+REBUTTALS THROWN: ${totalObj}
+  "Not interested": ${state.obj_interest}
+  "Already have plan": ${state.obj_plan}
+  "Too expensive": ${state.obj_price}
+  "I'll think about it": ${state.obj_think}
+  Other: ${state.obj_other}
+━━━━━━━━━━━━━━━━━━━━
+${notes ? '📝 Notes: ' + notes : ''}`.trim();
+
+    navigator.clipboard.writeText(report).then(() => showToast());
+  }
+
+  function showToast() {
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  function save() {
+    localStorage.setItem('shift_tally', JSON.stringify(state));
+    localStorage.setItem('shift_notes', document.getElementById('shift-notes').value);
+  }
+
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem('shift_tally') || '{}');
+      Object.keys(state).forEach(k => {
+        if (s[k] !== undefined) {
+          state[k] = s[k];
+          const el = document.getElementById('count-' + k);
+          if (el) el.textContent = s[k];
+        }
+      });
+      document.getElementById('shift-notes').value = localStorage.getItem('shift_notes') || '';
+    } catch(e) {}
+    updateSummary(); updateRates();
+  }
+
+  // Clock
+  function updateClock() {
+    const d = new Date();
+    document.getElementById('clock').textContent = d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    document.getElementById('date-display').textContent = d.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'});
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // Notes autosave
+  document.getElementById('shift-notes').addEventListener('input', save);
+
+  load();
+</script>
+</body>
+</html>
